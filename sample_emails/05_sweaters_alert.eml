@@ -1,0 +1,23 @@
+From: eBay Saved Search <notifications@ebay.com>
+To: shopper@example.com
+Subject: Saved Search Alert [profile: Natural Fiber Sweaters]
+Date: Fri, 25 Dec 2026 12:40:00 -0600
+MIME-Version: 1.0
+Content-Type: text/html; charset="utf-8"
+
+<html><body>
+  <div class="listing">
+    <a href="https://www.ebay.com/itm/315829109001">Eileen Fisher 100% Cashmere Crewneck Sweater 1X Light Blue</a>
+    <span>$46.00 | Free shipping | Size: 1X | Brand: Eileen Fisher | Color: Light Blue | Condition: Excellent (EUC) | Soft pure cashmere knit</span>
+  </div>
+
+  <div class="listing">
+    <a href="https://poshmark.com/listing/jcrew-merino-cable-knit-cream-2x-65b9c8d7e6f5a4b3c2d1e0f9">J.Crew Merino Wool Cable Knit Turtleneck 2X Cream</a>
+    <span>$34.00 | Shipping: $7.97 | Size: 2X | Brand: J.Crew | Color: Cream | Condition: Like new | Classic merino lambswool</span>
+  </div>
+
+  <div class="listing">
+    <a href="https://www.ebay.com/itm/315829109002">Lands' End Cashmere Cardigan 20W Oatmeal</a>
+    <span>$29.00 | + $6.50 shipping | Size: 20W | Brand: Lands' End | Color: Oatmeal | Condition: Good - minor moth hole on back</span>
+  </div>
+</body></html>

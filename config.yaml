@@ -1,0 +1,330 @@
+# Resale Listing Curator — Taste Profiles, Measurements & Light Summer Palette
+# Edit profiles freely; no code changes required. All prices are USD, measurements in inches.
+
+settings:
+  database_path: "data/curator.db"
+  digest_output_path: "output/digest.html"
+  default_shipping_estimate: 0.0   # Used only for budget comparison when an alert omits shipping (flagged in UI)
+  treat_missing_shipping_as_pass: true
+  min_score_to_show: 35
+  enable_thumbnail_color_check: false  # Set true if Pillow is installed and you want live thumbnail checks
+
+# User Body Measurements (inches)
+measurements:
+  upper_bust: 42.0
+  full_bust: 48.0
+  waist_min: 40.0
+  waist_max: 41.0
+  hips: 48.0
+  inseam: 28.0
+  rise_min: 12.0
+  rise_max: 13.0
+  ankle: 12.0
+
+# Light Summer Color Palette (strong emphasis on cool neutrals & blues, NO yellows)
+color_palette:
+  blues:
+    - "powder blue"
+    - "sky blue"
+    - "ice blue"
+    - "periwinkle"
+    - "chambray"
+    - "cornflower"
+    - "baby blue"
+    - "dusty blue"
+    - "steel blue"
+    - "slate blue"
+    - "light denim"
+    - "aqua"
+    - "blue-gray"
+    - "blue gray"
+    - "cerulean"
+    - "soft teal"
+    - "light blue"
+    - "silver blue"
+  neutrals:
+    - "soft white"
+    - "cool white"
+    - "chalk"
+    - "pearl"
+    - "silver gray"
+    - "silver grey"
+    - "silver"
+    - "light gray"
+    - "light grey"
+    - "dove gray"
+    - "dove grey"
+    - "heather gray"
+    - "heather grey"
+    - "pewter"
+    - "cool taupe"
+    - "greige"
+    - "stone"
+    - "light slate"
+    - "misty gray"
+    - "misty grey"
+    - "white"
+  accents:
+    - "soft rose"
+    - "blush"
+    - "dusty pink"
+    - "cool lavender"
+    - "lilac"
+    - "seafoam"
+    - "soft mint"
+    - "lavender"
+  caution_warm_neutral:
+    - "warm cream"
+    - "yellowy cream"
+    - "yellow cream"
+    - "buttery"
+    - "buttercream"
+  excluded_warm:
+    - "yellow"
+    - "mustard"
+    - "gold"
+    - "lemon"
+    - "butter"
+    - "canary"
+    - "ochre"
+    - "amber"
+    - "marigold"
+    - "chartreuse"
+    - "honey"
+    - "warm orange"
+    - "rust"
+    - "terracotta"
+
+# Default weights (normalized automatically)
+default_weights:
+  price_headroom: 25
+  brand_match: 15
+  material_feature_keywords: 25
+  color_match: 20
+  condition: 15
+
+profiles:
+  - name: "Winter Coats"
+    enabled: true
+    category: "outerwear"
+    description: "Warm plus-size winter outerwear with layering ease (flat p2p ~25.5–27.5\") in Light Summer blues & cool neutrals under $100 shipped."
+    marketplaces:
+      - ebay
+      - poshmark
+      - mercari
+      - depop
+      - vinted
+    sizes:
+      - "18W"
+      - "20W"
+      - "1X"
+      - "2X"
+    excluded_sizes:
+      - "3X"
+      - "3XL"
+      - "22W"
+      - "24W"
+    max_total_price: 100.0
+    preferred_colors:
+      - "powder blue"
+      - "sky blue"
+      - "ice blue"
+      - "dusty blue"
+      - "silver gray"
+      - "light gray"
+      - "dove gray"
+      - "soft white"
+      - "light blue"
+    preferred_brands:
+      - "L.L.Bean"
+      - "Lands' End"
+      - "Eddie Bauer"
+      - "Columbia"
+      - "The North Face"
+      - "Patagonia"
+      - "London Fog"
+      - "J.Crew"
+      - "Talbots"
+      - "Lane Bryant"
+      - "Torrid"
+      - "Universal Standard"
+    boosted_terms:
+      - "down"
+      - "feather"
+      - "insulated"
+      - "wool"
+      - "hooded"
+      - "parka"
+      - "puffer"
+      - "fleece lined"
+      - "waterproof"
+      - "longline"
+      - "thinsulate"
+    penalized_terms:
+      - "missing belt"
+      - "faded"
+      - "pilling"
+      - "minor wear"
+      - "needs dry clean"
+      - "no hood"
+    excluded_terms:
+      - "damaged"
+      - "stain"
+      - "stained"
+      - "bundle only"
+      - "broken zipper"
+      - "rip"
+      - "ripped"
+      - "tear"
+      - "hole"
+      - "for parts"
+      - "unwearable"
+    weights:
+      price_headroom: 25
+      brand_match: 15
+      material_feature_keywords: 25
+      color_match: 20
+      condition: 15
+    ebay_query: "womens winter coat down wool parka plus"
+
+  - name: "Natural Fiber Sweaters"
+    enabled: true
+    category: "tops"
+    description: "Cashmere, merino & lambswool knits (flat p2p ~24–25.5\") in Light Summer blues, cool neutrals, and gentle accents."
+    marketplaces:
+      - ebay
+      - poshmark
+      - mercari
+      - depop
+      - vinted
+    sizes:
+      - "18W"
+      - "20W"
+      - "1X"
+      - "2X"
+    excluded_sizes:
+      - "3X"
+      - "3XL"
+    max_total_price: 65.0
+    preferred_colors:
+      - "light blue"
+      - "powder blue"
+      - "sky blue"
+      - "heather gray"
+      - "dove gray"
+      - "soft white"
+      - "cool taupe"
+      - "greige"
+      - "pearl"
+    preferred_brands:
+      - "Eileen Fisher"
+      - "J.Crew"
+      - "Talbots"
+      - "Lands' End"
+      - "L.L.Bean"
+      - "Quince"
+      - "Everlane"
+      - "Naadam"
+      - "Garnet Hill"
+    boosted_terms:
+      - "cashmere"
+      - "merino"
+      - "lambswool"
+      - "100% wool"
+      - "alpaca"
+      - "cable knit"
+      - "turtleneck"
+      - "crewneck"
+    penalized_terms:
+      - "shrunk"
+      - "pilling"
+      - "faded"
+      - "acrylic"
+    excluded_terms:
+      - "damaged"
+      - "stain"
+      - "stained"
+      - "moth hole"
+      - "hole"
+      - "bundle only"
+    weights:
+      price_headroom: 25
+      brand_match: 15
+      material_feature_keywords: 25
+      color_match: 20
+      condition: 15
+    ebay_query: "womens cashmere merino sweater plus size"
+
+  - name: "High-Rise Pants / Bottoms"
+    enabled: true
+    category: "bottoms"
+    description: "High-rise pants & denim (waist 40–41\", hip 48\", inseam 28\", rise 12–13\", min flat hem 6\")."
+    marketplaces:
+      - ebay
+      - poshmark
+      - mercari
+      - depop
+      - vinted
+    sizes:
+      - "18W"
+      - "20W"
+      - "18"
+      - "20"
+      - "1X"
+      - "2X"
+    excluded_sizes:
+      - "3X"
+      - "3XL"
+      - "22W"
+      - "24W"
+    max_total_price: 55.0
+    preferred_colors:
+      - "light denim"
+      - "chambray"
+      - "dusty blue"
+      - "slate blue"
+      - "light gray"
+      - "stone"
+      - "greige"
+      - "cool taupe"
+      - "soft white"
+    preferred_brands:
+      - "NYDJ"
+      - "Talbots"
+      - "J.Crew"
+      - "Lands' End"
+      - "L.L.Bean"
+      - "Universal Standard"
+      - "Eileen Fisher"
+      - "Everlane"
+      - "Madewell"
+    boosted_terms:
+      - "high rise"
+      - "high waist"
+      - "straight leg"
+      - "wide leg"
+      - "linen"
+      - "cotton"
+      - "wool blend"
+      - "tencel"
+      - "stretch"
+    penalized_terms:
+      - "low rise"
+      - "mid rise"
+      - "skinny"
+      - "raw hem"
+      - "shrunk"
+    excluded_terms:
+      - "damaged"
+      - "stain"
+      - "stained"
+      - "hole"
+      - "ripped"
+      - "bundle only"
+    weights:
+      price_headroom: 25
+      brand_match: 15
+      material_feature_keywords: 25
+      color_match: 20
+      condition: 15
+    ebay_query: "womens high rise pants 28 inseam plus 18W 20W"

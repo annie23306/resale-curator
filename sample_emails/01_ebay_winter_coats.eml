@@ -1,0 +1,30 @@
+From: eBay Saved Search <notifications@ebay.com>
+To: shopper@example.com
+Subject: New listings matching your saved search [profile: Winter Coats]
+Date: Fri, 25 Dec 2026 08:15:00 -0600
+MIME-Version: 1.0
+Content-Type: text/html; charset="utf-8"
+
+<html><body>
+  <h1>eBay Saved Search Alert</h1>
+
+  <div class="listing">
+    <a href="https://www.ebay.com/itm/315829104211?utm_source=email&trk=savedsearch">L.L.Bean Ultralight Down Hooded Parka Women's 1X Light Blue</a>
+    <span>$64.00 | + $9.50 shipping | Size: 1X | Brand: L.L.Bean | Color: Light Blue | Condition: Excellent (EUC) | Insulated goose down feather, hooded, longline</span>
+  </div>
+
+  <div class="listing">
+    <a href="https://www.ebay.com/itm/315829104222">Eddie Bauer Sun Valley Down Parka 20W Silver Gray</a>
+    <span>$78.00 | Free shipping | Size: 20W | Brand: Eddie Bauer | Color: Silver Gray | Condition: New without tags | Waterproof insulated down parka</span>
+  </div>
+
+  <div class="listing">
+    <a href="https://www.ebay.com/itm/315829104233">Columbia Heavenly Hooded Jacket 3X White</a>
+    <span>$52.00 | + $8.00 shipping | Size: 3X | Brand: Columbia | Color: White | Condition: Like new | Insulated fleece lined</span>
+  </div>
+
+  <div class="listing">
+    <a href="https://www.ebay.com/itm/315829104244">The North Face Arctic Down Parka 18W Cream</a>
+    <span>$92.00 | + $18.00 shipping | Size: 18W | Brand: The North Face | Color: Cream | Condition: Excellent | Goose down waterproof hooded</span>
+  </div>
+</body></html>

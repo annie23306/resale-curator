@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Resale Curator</title>
+  <meta name="description" content="Curated daily resale listings matched to your measurements and Light Summer palette." />
+  <meta name="theme-color" content="#163a47" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Resale Curator" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --text: #161c24;
+      --muted: #586474;
+      --border: #e2e7ee;
+      --accent: #163a47;
+      --accent-mid: #245b6e;
+      --accent-soft: #e9f2f5;
+      --high-bg: #e6f4ea;
+      --high-fg: #14532d;
+      --mid-bg: #e8f1fb;
+      --mid-fg: #1e40af;
+      --low-bg: #f1f5f9;
+      --low-fg: #334155;
+      --warn-bg: #fef3c7;
+      --warn-fg: #92400e;
+      --saved-bg: #fef9c3;
+      --saved-fg: #854d0e;
+      --saved-border: #eab308;
+      --radius: 16px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 14px 48px;
+    }
+    header {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-mid) 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 22px 22px 20px;
+      box-shadow: 0 8px 24px rgba(22, 58, 71, 0.18);
+      margin-bottom: 16px;
+    }
+    header .eyebrow {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      opacity: 0.82;
+      margin-bottom: 4px;
+    }
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 24px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0;
+      font-size: 13px;
+      opacity: 0.9;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .stat .val {
+      font-size: 20px;
+      font-weight: 750;
+      color: var(--accent);
+      line-height: 1.15;
+    }
+    .stat .lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .status-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #e9eef3;
+      padding: 5px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+    }
+    .stab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 8px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .stab.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+      scrollbar-width: none;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 550;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .search-sort {
+      display: flex;
+      gap: 8px;
+      margin: 8px 0 16px;
+      flex-wrap: wrap;
+    }
+    .search-sort input {
+      flex: 1 1 200px;
+      min-height: 44px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 15px;
+    }
+    .search-sort select {
+      min-height: 44px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 550;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+    .card.is-saved {
+      border-color: var(--saved-border);
+      box-shadow: 0 2px 12px rgba(234, 179, 8, 0.14);
+    }
+    .card.is-dismissed { opacity: 0.72; }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .mp-pill {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 4px 9px;
+      border-radius: 999px;
+      color: #fff;
+      background: #475569;
+    }
+    .mp-ebay { background: #0064d2; }
+    .mp-poshmark { background: #7f2940; }
+    .mp-mercari { background: #5a4fcf; }
+    .mp-depop { background: #c5221f; }
+    .mp-vinted { background: #09727b; }
+    .profile-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .warn-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--warn-bg);
+      color: var(--warn-fg);
+    }
+    .tag-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .fit-pill, .pal-pill {
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+    }
+    .fit-ok { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+    .fit-check { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+    .fit-note { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .pal-blue { background: #e0f2fe; color: #0c4a6e; border-color: #bae6fd; }
+    .pal-neutral { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+    .pal-accent { background: #f3e8ff; color: #6b21a8; border-color: #e9d5ff; }
+    .pal-caution { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .score-badge {
+      min-width: 58px;
+      text-align: center;
+      padding: 6px 8px;
+      border-radius: 10px;
+      line-height: 1.1;
+      flex-shrink: 0;
+    }
+    .score-badge strong { display: block; font-size: 18px; }
+    .score-badge span { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    .tier-high { background: var(--high-bg); color: var(--high-fg); }
+    .tier-mid { background: var(--mid-bg); color: var(--mid-fg); }
+    .tier-low { background: var(--low-bg); color: var(--low-fg); }
+    .card-title {
+      margin: 2px 0 0;
+      font-size: 16px;
+      font-weight: 680;
+      line-height: 1.32;
+    }
+    .card-title a { color: var(--text); text-decoration: none; }
+    .card-title a:hover { color: var(--accent); text-decoration: underline; }
+    .card-meta {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 9px 12px;
+      background: #f8fafc;
+      border: 1px solid #edf0f5;
+      border-radius: 10px;
+    }
+    .price-main {
+      font-size: 20px;
+      font-weight: 760;
+      color: var(--text);
+    }
+    .price-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .why-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-grow: 1;
+    }
+    .why-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .reasons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .reason-pill {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: #f1f5f9;
+      color: #243040;
+    }
+    .card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .act-btn, .cta-link {
+      min-height: 40px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .act-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+    }
+    .save-btn.active {
+      background: var(--saved-bg);
+      border-color: var(--saved-border);
+      color: var(--saved-fg);
+    }
+    .cta-link {
+      background: var(--accent);
+      color: #fff;
+      border: 1px solid var(--accent);
+    }
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 36px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+    footer {
+      margin-top: 26px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    footer .reset-link {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 0;
+    }
+    @media (min-width: 720px) {
+      .wrap { padding: 26px 20px 56px; }
+      header { padding: 28px 30px; }
+      header h1 { font-size: 28px; }
+      .stats-grid { grid-template-columns: repeat(6, 1fr); }
+      .card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">Resale Curator · Light Summer &amp; Fit-Matched</div>
+      <h1>Curated Saved-Search Picks</h1>
+      <p>Updated Dec 26, 2026 · 2:14 AM · eBay: 4 · Poshmark: 3 · Mercari: 1 · Vinted: 1 · Depop: 1</p>
+    </header>
+
+    <section class="stats-grid">
+      <div class="stat"><div class="val" id="statShown">10</div><div class="lbl">Matches</div></div>
+      <div class="stat"><div class="val">9</div><div class="lbl">Top (80+)</div></div>
+      <div class="stat"><div class="val">87.7</div><div class="lbl">Avg score</div></div>
+      <div class="stat"><div class="val">17</div><div class="lbl">Ingested</div></div>
+      <div class="stat"><div class="val">1</div><div class="lbl">Dupes skipped</div></div>
+      <div class="stat"><div class="val">6</div><div class="lbl">Filtered</div></div>
+    </section>
+
+    <div class="status-tabs" id="statusTabs" role="tablist">
+      <button type="button" class="stab active" data-status="active">Active (<span id="cntActive">10</span>)</button>
+      <button type="button" class="stab" data-status="saved">Saved (<span id="cntSaved">0</span>)</button>
+      <button type="button" class="stab" data-status="dismissed">Dismissed (<span id="cntDismissed">0</span>)</button>
+    </div>
+
+    <div class="filter-row" id="profileTabs" aria-label="Filter by profile">
+      <button class="pill active" data-profile="ALL">All (10)</button><button class="pill" data-profile="High-Rise Pants / Bottoms">High-Rise Pants / Bottoms (2)</button><button class="pill" data-profile="Natural Fiber Sweaters">Natural Fiber Sweaters (2)</button><button class="pill" data-profile="Winter Coats">Winter Coats (6)</button>
+    </div>
+
+    <div class="filter-row" id="mpTabs" aria-label="Filter by marketplace">
+      <button class="pill active" data-mp="ALL">All Sites</button><button class="pill" data-mp="ebay">eBay (4)</button><button class="pill" data-mp="poshmark">Poshmark (3)</button><button class="pill" data-mp="mercari">Mercari (1)</button><button class="pill" data-mp="vinted">Vinted (1)</button><button class="pill" data-mp="depop">Depop (1)</button>
+    </div>
+
+    <div class="search-sort">
+      <input id="searchBox" type="search" placeholder="Search brand, color, p2p, inseam…" />
+      <select id="sortSelect" aria-label="Sort listings">
+        <option value="score-desc">Highest Score</option>
+        <option value="price-asc">Lowest Price</option>
+        <option value="price-desc">Highest Price</option>
+      </select>
+    </div>
+
+    <main class="grid" id="cardGrid">
+      
+            <article class="card"
+                     data-id="High-Rise Pants / Bottoms::ebay:315829111202"
+                     data-profile="High-Rise Pants / Bottoms"
+                     data-marketplace="ebay"
+                     data-score="97.9"
+                     data-price="42.00">
+              <div class="card-top">
+                <div class="badges">
+                  <span class="mp-pill mp-ebay">eBay</span>
+                  <span class="profile-tag">High-Rise Pants / Bottoms</span>
+                  
+                </div>
+                <div class="score-badge tier-high" title="Price: 15.1 | Brand: 15.0 | Features: 25.0 | Color: 19.0 | Condition: 13.8 | Fit bonus: 10.0">
+                  <strong>98</strong>
+                  <span>Top Match</span>
+                </div>
+              </div>
+
+              <h2 class="card-title">
+                <a href="https://ebay.com/itm/315829111202" target="_blank" rel="noopener noreferrer">Eileen Fisher Linen Wide Leg Pants 20W Greige</a>
+              </h2>
+
+              <p class="card-meta">Size 20W · Eileen Fisher · Greige · Like new</p>
+
+              <div class="tag-strip"><span class="fit-pill fit-ok">✓ Fit verified: waist flat 20.5&quot;, inseam 28&quot;</span><span class="pal-pill pal-neutral">Light Summer · Greige</span></div>
+
+              <div class="price-row">
+                <div class="price-main">$42.00</div>
+                <div class="price-sub">$42.00 · Free shipping</div>
+              </div>
+
+              <div class="why-box">
+                <div class="why-label">Why this matched</div>
+                <div class="reasons"><span class="reason-pill">Size 20W</span><span class="reason-pill">Fit verified (waist flat 20.5&quot;, inseam 28&quot;, rise 12.5&quot;)</span><span class="reason-pill">Under budget ($42 / $55)</span><span class="reason-pill">Free shipping</span><span class="reason-pill">Preferred brand: Eileen Fisher</span></div>
+              </div>
+
+              <div class="card-actions">
+                <button type="button" class="act-btn save-btn" data-action="save">☆ Save</button>
+                <button type="button" class="act-btn dismiss-btn" data-action="dismiss">✕ Dismiss</button>
+                <a class="cta-link" href="https://ebay.com/itm/315829111202" target="_blank" rel="noopener noreferrer">Open →</a>
+              </div>
+            </article>
+            
+            <article class="card"
+                     data-id="Winter Coats::mercari:m48291038471"
+                     data-profile="Winter Coats"
+                     data-marketplace="mercari"
+                     data-score="94.8"
+                     data-price="49.00">
+              <div class="card-top">
+                <div class="badges">
+                  <span class="mp-pill mp-mercari">Mercari</span>
+                  <span class="profile-tag">Winter Coats</span>
+                  
+                </div>
+                <div class="score-badge tier-high" title="Price: 25.0 | Brand: 15.0 | Features: 25.0 | Color: 19.0 | Condition: 10.8 | Fit bonus: 0.0">
+                  <strong>95</strong>
+                  <span>Top Match</span>
+                </div>
+              </div>
+
+              <h2 class="card-title">
+                <a href="https://mercari.com/us/item/m48291038471" target="_blank" rel="noopener noreferrer">Columbia Whirlibird Hooded Puffer Jacket 18W White</a>
+              </h2>
+
+              <p class="card-meta">Size 18W · Columbia · White · Very good</p>
+
+              <div class="tag-strip"><span class="fit-pill fit-check">Check measurements</span><span class="pal-pill pal-neutral">Light Summer · White</span></div>
+
+              <div class="price-row">
+                <div class="price-main">$49.00</div>
+                <div class="price-sub">$49.00 · Free shipping</div>
+              </div>
+
+              <div class="why-box">
+                <div class="why-label">Why this matched</div>
+                <div class="reasons"><span class="reason-pill">Size 18W</span><span class="reason-pill">Great value ($49 vs $100 max)</span><span class="reason-pill">Free shipping</span><span class="reason-pill">Preferred brand: Columbia</span><span class="reason-pill">Features: insulated, hooded, puffer</span></div>
+              </div>
+
+              <div class="card-actions">
+                <button type="button" class="act-btn save-btn" data-action="save">☆ Save</button>
+                <button type="button" class="act-btn dismiss-btn" data-action="dismiss">✕ Dismiss</button>
+                <a class="cta-link" href="https://mercari.com/us/item/m48291038471" target="_blank" rel="noopener noreferrer">Open →</a>
+              </div>
+            </article>
+            
+            <article class="card"
+                     data-id="Winter Coats::vinted:5519204812"
+                     data-profile="Winter Coats"
+                     data-marketplace="vinted"
+                     data-score="89.4"
+                     data-price="38.00">
+              <div class="card-top">
+                <div class="badges">
+                  <span class="mp-pill mp-vinted">Vinted</span>
+                  <span class="profile-tag">Winter Coats</span>
+                  <span class="warn-pill">Shipping TBD</span>
+                </div>
+                <div class="score-badge tier-high" title="Price: 25.0 | Brand: 15.0 | Features: 25.0 | Color: 13.6 | Condition: 10.8 | Fit bonus: 0.0">
+                  <strong>89</strong>
+                  <span>Top Match</span>
+                </div>
+              </div>
+
+              <h2 class="card-title">
+                <a href="https://vinted.com/items/5519204812-london-fog-longline-parka" target="_blank" rel="noopener noreferrer">London Fog Longline Hooded Parka 1X Cream</a>
+              </h2>
+
+              <p class="card-meta">Size 1X · London Fog · Cream · Gently used</p>
+
+              <div class="tag-strip"><span class="fit-pill fit-check">Check measurements</span><span class="pal-pill pal-neutral">Neutral · Cream</span></div>
+
+              <div class="price-row">
+                <div class="price-main">$38.00</div>
+                <div class="price-sub">$38.00 + shipping TBD</div>
+              </div>
+
+              <div class="why-box">
+                <div class="why-label">Why this matched</div>
+                <div class="reasons"><span class="reason-pill">Size 1X</span><span class="reason-pill">Great value ($38 vs $100 max)</span><span class="reason-pill">Shipping TBD — verify before buying</span><span class="reason-pill">Preferred brand: London Fog</span><span class="reason-pill">Features: down, feather, insulated</span></div>
+              </div>
+
+              <div class="card-actions">
+                <button type="button" class="act-btn save-btn" data-action="save">☆ Save</button>
+                <button type="button" class="act-btn dismiss-btn" data-action="dismiss">✕ Dismiss</button>
+                <a class="cta-link" href="https://vinted.com/items/5519204812-london-fog-longline-parka" target="_blank" rel="noopener noreferrer">Open →</a>
+              </div>
+            </article>
+            
+            <article class="card"
+                     data-id="Winter Coats::ebay:315829104211"
+                     data-profile="Winter Coats"
+                     data-marketplace="ebay"
+                     data-score="89.0"
+                     data-price="73.50">
+              <div class="card-top">
+                <div class="badges">
+                  <span class="mp-pill mp-ebay">eBay</span>
+                  <span class="profile-tag">Winter Coats</span>
+                  
+                </div>
+                <div class="score-badge tier-high" title="Price: 16.2 | Brand: 15.0 | Features: 25.0 | Color: 20.0 | Condition: 12.8 | Fit bonus: 0.0">
+                  <strong>89</strong>
+                  <span>Top Match</span>
+                </div>
+              </div>
+
+              <h2 class="card-title">
+                <a href="https://ebay.com/itm/315829104211" target="_blank" rel="noopener noreferrer">L.L.Bean Ultralight Down Hooded Parka Women&#x27;s 1X Light Blue</a>
+              </h2>
+
+              <p class="card-meta">Size 1X · L.L.Bean · Light Blue · Excellent (EUC)</p>
+
+              <div class="tag-strip"><span class="fit-pill fit-check">Check measurements</span><span class="pal-pill pal-blue">Light Summer · Light Blue</span></div>
+
+              <div class="price-row">
+                <div class="price-main">$73.50</div>
+                <div class="price-sub">$64.00 + $9.50 ship</div>
+              </div>
+
+              <div class="why-box">
+                <div class="why-label">Why this matched</div>
+                <div class="reasons"><span class="reason-pill">Size 1X</span><span class="reason-pill">Under budget ($74 / $100)</span><span class="reason-pill">Preferred brand: L.L.Bean</span><span class="reason-pill">Features: down, hooded, parka</span><span class="reason-pill">Light Summer blue: light blue</span></div>
+              </div>
+
+              <div class="card-actions">
+                <button type="button" class="act-btn save-btn" data-action="save">☆ Save</button>
+                <button type="button" class="act-btn dismiss-btn" data-action="dismiss">✕ Dismiss</button>
+                <a class="cta-link" href="https://ebay.com/itm/315829104211" target="_blank" rel="noopener noreferrer">Open →</a>
+              </div>
+            </article>
+            
+            <article class="card"
+                     data-id="High-Rise Pants / Bottoms::poshmark:65c1d2e3f4a5b60718293c01"
+                     data-profile="High-Rise Pants / Bottoms"
+                     data-marketplace="poshmark"
+                     data-score="88.6"
+                     data-price="43.97">
+              <div class="card-top">
+                <div class="badges">
+                  <span class="mp-pill mp-poshmark">Poshmark</span>
+                  <span class="profile-tag">High-Rise Pants / Bottoms</span>
+                  
+                </div>
+                <div class="score-badge tier-high" title="Price: 13.8 | Brand: 15.0 | Features: 17.0 | Color: 20.0 | Condition: 12.8 | Fit bonus: 10.0">
+                  <strong>89</strong>
+                  <span>Top Match</span>
+                </div>
+              </div>
+
+              <h2 class="card-title">
+                <a href="https://poshmark.com/listing/nydj-high-rise-light-denim-18w-65c1d2e3f4a5b60718293c01" target="_blank" rel="noopener noreferrer">NYDJ Ami High Rise Straight Leg Jeans 18W Light Denim</a>
+              </h2>
+
+              <p class="card-meta">Size 18W · NYDJ · Light Denim · Excellent</p>
+
+              <div class="tag-strip"><span class="fit-pill fit-ok">✓ Fit verified: waist 40.5&quot;, hips 48&quot;</span><span class="pal-pill pal-blue">Light Summer · Light Denim</span></div>
+
+              <div class="price-row">
+                <div class="price-main">$43.97</div>
+                <div class="price-sub">$36.00 + $7.97 ship</div>
+              </div>
+
+              <div class="why-box">
+                <div class="why-label">Why this matched</div>
+                <div class="reasons"><span class="reason-pill">Size 18W</span><span class="reason-pill">Fit verified (waist 40.5&quot;, hips 48&quot;, inseam 28&quot;)</span><span class="reason-pill">Under budget ($44 / $55)</span><span class="reason-pill">Preferred brand: NYDJ</span><span class="reason-pill">Features: high rise, straight leg</span></div>
+              </div>
+
+              <div class="card-actions">
+                <button type="button" class="act-btn save-btn" data-action="save">☆ Save</button>
+                <button type="button" class="act-btn dismiss-btn" data-action="dismiss">✕ Dismiss</button>
+                <a class="cta-link" href="https://poshmark.com/listing/nydj-high-rise-light-denim-18w-65c1d2e3f4a5b60718293c01" target="_blank" rel="noopener noreferrer">Open →</a>
+              </div>
+            </article>
+            
+            <article class="card"
+                     data-id="Winter Coats::poshmark:65a1b2c3d4e5f60718293a4b"
+                     data-profile="Winter Coats"
+                     data-marketplace="poshmark"
+                     data-score="87.6"
+                     data-price="65.97">
+              <div class="card-top">
+                <div class="badges">
+                  <span class="mp-pill mp-poshmark">Poshmark</span>
+                  <span class="profile-tag">Winter Coats</span>
+                  
+                </div>
+                <div class="score-badge tier-high" title="Price: 19.0 | Brand: 15.0 | Features: 25.0 | Color: 13.6 | Condition: 15.0 | Fit bonus: 0.0">
+                  <strong>88</strong>
+                  <span>Top Match</span>
+                </div>
+              </div>
+
+              <h2 class="card-title">
+                <a href="https://poshmark.com/listing/lands-end-wool-coat-cream-2x-65a1b2c3d4e5f60718293a4b" target="_blank" rel="noopener noreferrer">Lands&#x27; End Wool Blend Hooded Coat Cream 2X</a>
+              </h2>
+
+              <p class="card-meta">Size 2X · Lands&#x27; End · Cream · NWT (New with tags)</p>
+
+              <div class="tag-strip"><span class="fit-pill fit-check">Check measurements</span><span class="pal-pill pal-neutral">Neutral · Cream</span></div>
+
+              <div class="price-row">
+                <div class="price-main">$65.97</div>
+                <div class="price-sub">$58.00 + $7.97 ship</div>
+              </div>
+
+              <div class="why-box">
+                <div class="why-label">Why this matched</div>
+                <div class="reasons"><span class="reason-pill">Size 2X</span><span class="reason-pill">Under budget ($66 / $100)</span><span class="reason-pill">Preferred brand: Lands&#x27; End</span><span class="reason-pill">Features: insulated, wool, hooded</span><span class="reason-pill">Neutral tone: cream (verify cool undertone)</span></div>
+              </div>
+
+              <div class="card-actions">
+                <button type="button" class="act-btn save-btn" data-action="save">☆ Save</button>
+                <button type="button" class="act-btn dismiss-btn" data-action="dismiss">✕ Dismiss</button>
+                <a class="cta-link" href="https://poshmark.com/listing/lands-end-wool-coat-cream-2x-65a1b2c3d4e5f60718293a4b" target="_blank" rel="noopener noreferrer">Open →</a>
+              </div>
+            </article>
+            
+            <article class="card"
+                     data-id="Winter Coats::ebay:315829104222"
+                     data-profile="Winter Coats"
+                     data-marketplace="ebay"
+                     data-score="87.3"
+                     data-price="78.00">
+              <div class="card-top">
+                <div class="badges">
+                  <span class="mp-pill mp-ebay">eBay</span>
+                  <span class="profile-tag">Winter Coats</span>
+                  
+                </div>
+                <div class="score-badge tier-high" title="Price: 14.5 | Brand: 15.0 | Features: 25.0 | Color: 19.0 | Condition: 13.8 | Fit bonus: 0.0">
+                  <strong>87</strong>
+                  <span>Top Match</span>
+                </div>
+              </div>
+
+              <h2 class="card-title">
+                <a href="https://ebay.com/itm/315829104222" target="_blank" rel="noopener noreferrer">Eddie Bauer Sun Valley Down Parka 20W Silver Gray</a>
+              </h2>
+
+              <p class="card-meta">Size 20W · Eddie Bauer · Silver Gray · New without tags</p>
+
+              <div class="tag-strip"><span class="fit-pill fit-check">Check measurements</span><span class="pal-pill pal-neutral">Light Summer · Silver Gray</span></div>
+
+              <div class="price-row">
+                <div class="price-main">$78.00</div>
+                <div class="price-sub">$78.00 · Free shipping</div>
+              </div>
+
+              <div class="why-box">
+                <div class="why-label">Why this matched</div>
+                <div class="reasons"><span class="reason-pill">Size 20W</span><span class="reason-pill">Under budget ($78 / $100)</span><span class="reason-pill">Free shipping</span><span class="reason-pill">Preferred brand: Eddie Bauer</span><span class="reason-pill">Features: down, insulated, parka</span></div>
+              </div>
+
+              <div class="card-actions">
+                <button type="button" class="act-btn save-btn" data-action="save">☆ Save</button>
+                <button type="button" class="act-btn dismiss-btn" data-action="dismiss">✕ Dismiss</button>
+                <a class="cta-link" href="https://ebay.com/itm/315829104222" target="_blank" rel="noopener noreferrer">Open →</a>
+              </div>
+            </article>
+            
+            <article class="card"
+                     data-id="Natural Fiber Sweaters::poshmark:65b9c8d7e6f5a4b3c2d1e0f9"
+                     data-profile="Natural Fiber Sweaters"
+                     data-marketplace="poshmark"
+                     data-score="86.9"
+                     data-price="41.97">
+              <div class="card-top">
+                <div class="badges">
+                  <span class="mp-pill mp-poshmark">Poshmark</span>
+                  <span class="profile-tag">Natural Fiber Sweaters</span>
+                  
+                </div>
+                <div class="score-badge tier-high" title="Price: 19.5 | Brand: 15.0 | Features: 25.0 | Color: 13.6 | Condition: 13.8 | Fit bonus: 0.0">
+                  <strong>87</strong>
+                  <span>Top Match</span>
+                </div>
+              </div>
+
+              <h2 class="card-title">
+                <a href="https://poshmark.com/listing/jcrew-merino-cable-knit-cream-2x-65b9c8d7e6f5a4b3c2d1e0f9" target="_blank" rel="noopener noreferrer">J.Crew Merino Wool Cable Knit Turtleneck 2X Cream</a>
+              </h2>
+
+              <p class="card-meta">Size 2X · J.Crew · Cream · Like new</p>
+
+              <div class="tag-strip"><span class="fit-pill fit-check">Check measurements</span><span class="pal-pill pal-neutral">Neutral · Cream</span></div>
+
+              <div class="price-row">
+                <div class="price-main">$41.97</div>
+                <div class="price-sub">$34.00 + $7.97 ship</div>
+              </div>
+
+              <div class="why-box">
+                <div class="why-label">Why this matched</div>
+                <div class="reasons"><span class="reason-pill">Size 2X</span><span class="reason-pill">Great value ($42 vs $65 max)</span><span class="reason-pill">Preferred brand: J.Crew</span><span class="reason-pill">Features: merino, lambswool, cable knit</span><span class="reason-pill">Neutral tone: cream (verify cool undertone)</span></div>
+              </div>
+
+              <div class="card-actions">
+                <button type="button" class="act-btn save-btn" data-action="save">☆ Save</button>
+                <button type="button" class="act-btn dismiss-btn" data-action="dismiss">✕ Dismiss</button>
+                <a class="cta-link" href="https://poshmark.com/listing/jcrew-merino-cable-knit-cream-2x-65b9c8d7e6f5a4b3c2d1e0f9" target="_blank" rel="noopener noreferrer">Open →</a>
+              </div>
+            </article>
+            
+            <article class="card"
+                     data-id="Natural Fiber Sweaters::ebay:315829109001"
+                     data-profile="Natural Fiber Sweaters"
+                     data-marketplace="ebay"
+                     data-score="82.0"
+                     data-price="46.00">
+              <div class="card-top">
+                <div class="badges">
+                  <span class="mp-pill mp-ebay">eBay</span>
+                  <span class="profile-tag">Natural Fiber Sweaters</span>
+                  
+                </div>
+                <div class="score-badge tier-high" title="Price: 17.2 | Brand: 15.0 | Features: 17.0 | Color: 20.0 | Condition: 12.8 | Fit bonus: 0.0">
+                  <strong>82</strong>
+                  <span>Top Match</span>
+                </div>
+              </div>
+
+              <h2 class="card-title">
+                <a href="https://ebay.com/itm/315829109001" target="_blank" rel="noopener noreferrer">Eileen Fisher 100% Cashmere Crewneck Sweater 1X Light Blue</a>
+              </h2>
+
+              <p class="card-meta">Size 1X · Eileen Fisher · Light Blue · Excellent (EUC)</p>
+
+              <div class="tag-strip"><span class="fit-pill fit-check">Check measurements</span><span class="pal-pill pal-blue">Light Summer · Light Blue</span></div>
+
+              <div class="price-row">
+                <div class="price-main">$46.00</div>
+                <div class="price-sub">$46.00 · Free shipping</div>
+              </div>
+
+              <div class="why-box">
+                <div class="why-label">Why this matched</div>
+                <div class="reasons"><span class="reason-pill">Size 1X</span><span class="reason-pill">Under budget ($46 / $65)</span><span class="reason-pill">Free shipping</span><span class="reason-pill">Preferred brand: Eileen Fisher</span><span class="reason-pill">Features: cashmere, crewneck</span></div>
+              </div>
+
+              <div class="card-actions">
+                <button type="button" class="act-btn save-btn" data-action="save">☆ Save</button>
+                <button type="button" class="act-btn dismiss-btn" data-action="dismiss">✕ Dismiss</button>
+                <a class="cta-link" href="https://ebay.com/itm/315829109001" target="_blank" rel="noopener noreferrer">Open →</a>
+              </div>
+            </article>
+            
+            <article class="card"
+                     data-id="Winter Coats::depop:vintagefinds-patagonia-silver-gray-20w"
+                     data-profile="Winter Coats"
+                     data-marketplace="depop"
+                     data-score="73.2"
+                     data-price="69.00">
+              <div class="card-top">
+                <div class="badges">
+                  <span class="mp-pill mp-depop">Depop</span>
+                  <span class="profile-tag">Winter Coats</span>
+                  <span class="warn-pill">Shipping TBD</span>
+                </div>
+                <div class="score-badge tier-mid" title="Price: 17.9 | Brand: 15.0 | Features: 8.5 | Color: 19.0 | Condition: 12.8 | Fit bonus: 0.0">
+                  <strong>73</strong>
+                  <span>Strong</span>
+                </div>
+              </div>
+
+              <h2 class="card-title">
+                <a href="https://depop.com/products/vintagefinds-patagonia-silver-gray-20w" target="_blank" rel="noopener noreferrer">Patagonia Better Sweater Fleece Jacket 20W Silver Gray</a>
+              </h2>
+
+              <p class="card-meta">Size 20W · Patagonia · Silver Gray · Excellent</p>
+
+              <div class="tag-strip"><span class="fit-pill fit-check">Check measurements</span><span class="pal-pill pal-neutral">Light Summer · Silver Gray</span></div>
+
+              <div class="price-row">
+                <div class="price-main">$69.00</div>
+                <div class="price-sub">$69.00 + shipping TBD</div>
+              </div>
+
+              <div class="why-box">
+                <div class="why-label">Why this matched</div>
+                <div class="reasons"><span class="reason-pill">Size 20W</span><span class="reason-pill">Under budget ($69 / $100)</span><span class="reason-pill">Shipping TBD — verify before buying</span><span class="reason-pill">Preferred brand: Patagonia</span><span class="reason-pill">Features: fleece lined</span></div>
+              </div>
+
+              <div class="card-actions">
+                <button type="button" class="act-btn save-btn" data-action="save">☆ Save</button>
+                <button type="button" class="act-btn dismiss-btn" data-action="dismiss">✕ Dismiss</button>
+                <a class="cta-link" href="https://depop.com/products/vintagefinds-patagonia-silver-gray-20w" target="_blank" rel="noopener noreferrer">Open →</a>
+              </div>
+            </article>
+            
+      <div class="empty-state" id="emptyState" style="display:none;"><h3>No listings in this view</h3><p>Try switching tabs, clearing filters, or restoring dismissed items.</p></div>
+    </main>
+
+    <footer>
+      Saved &amp; dismissed choices stay on this device via browser storage ·
+      <button type="button" class="reset-link" id="resetLocalBtn">Reset saved/dismissed</button>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const STORE_KEY = 'resale_curator_states_v1';
+      let itemStates = {};
+      try {
+        itemStates = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {};
+      } catch (e) {
+        itemStates = {};
+      }
+
+      function persist() {
+        try {
+          localStorage.setItem(STORE_KEY, JSON.stringify(itemStates));
+        } catch (e) {}
+      }
+
+      const statusTabs = Array.from(document.querySelectorAll('.stab'));
+      const profilePills = Array.from(document.querySelectorAll('#profileTabs .pill'));
+      const mpPills = Array.from(document.querySelectorAll('#mpTabs .pill'));
+      const searchBox = document.getElementById('searchBox');
+      const sortSelect = document.getElementById('sortSelect');
+      const grid = document.getElementById('cardGrid');
+      const cards = Array.from(document.querySelectorAll('.card'));
+      const emptyState = document.getElementById('emptyState');
+
+      let activeStatus = 'active';
+      let activeProfile = 'ALL';
+      let activeMp = 'ALL';
+
+      function getState(id) {
+        return itemStates[id] || 'new';
+      }
+
+      function syncCardUI() {
+        let cntActive = 0, cntSaved = 0, cntDismissed = 0;
+        cards.forEach(card => {
+          const st = getState(card.dataset.id);
+          const saveBtn = card.querySelector('.save-btn');
+          const dismissBtn = card.querySelector('.dismiss-btn');
+          card.classList.toggle('is-saved', st === 'saved');
+          card.classList.toggle('is-dismissed', st === 'dismissed');
+
+          if (st === 'saved') {
+            cntSaved++;
+            cntActive++;
+            saveBtn.classList.add('active');
+            saveBtn.textContent = '★ Saved';
+            dismissBtn.textContent = '✕ Dismiss';
+          } else if (st === 'dismissed') {
+            cntDismissed++;
+            saveBtn.classList.remove('active');
+            saveBtn.textContent = '☆ Save';
+            dismissBtn.textContent = '↺ Restore';
+          } else {
+            cntActive++;
+            saveBtn.classList.remove('active');
+            saveBtn.textContent = '☆ Save';
+            dismissBtn.textContent = '✕ Dismiss';
+          }
+        });
+
+        document.getElementById('cntActive').textContent = cntActive;
+        document.getElementById('cntSaved').textContent = cntSaved;
+        document.getElementById('cntDismissed').textContent = cntDismissed;
+      }
+
+      function applyFilters() {
+        const q = (searchBox.value || '').trim().toLowerCase();
+        const mode = sortSelect.value;
+
+        const sorted = [...cards].sort((a, b) => {
+          if (mode === 'price-asc') return parseFloat(a.dataset.price) - parseFloat(b.dataset.price);
+          if (mode === 'price-desc') return parseFloat(b.dataset.price) - parseFloat(a.dataset.price);
+          return parseFloat(b.dataset.score) - parseFloat(a.dataset.score);
+        });
+
+        let visibleCount = 0;
+        sorted.forEach(card => {
+          const st = getState(card.dataset.id);
+          const matchStatus =
+            (activeStatus === 'active' && st !== 'dismissed') ||
+            (activeStatus === 'saved' && st === 'saved') ||
+            (activeStatus === 'dismissed' && st === 'dismissed');
+          const matchProfile = activeProfile === 'ALL' || card.dataset.profile === activeProfile;
+          const matchMp = activeMp === 'ALL' || card.dataset.marketplace === activeMp;
+          const matchText = !q || card.innerText.toLowerCase().includes(q);
+          const show = matchStatus && matchProfile && matchMp && matchText;
+          card.style.display = show ? '' : 'none';
+          if (show) visibleCount++;
+          grid.appendChild(card);
+        });
+        if (emptyState) {
+          emptyState.style.display = visibleCount === 0 ? '' : 'none';
+          grid.appendChild(emptyState);
+        }
+        document.getElementById('statShown').textContent = visibleCount;
+      }
+
+      cards.forEach(card => {
+        const id = card.dataset.id;
+        card.querySelector('.save-btn').addEventListener('click', () => {
+          const cur = getState(id);
+          itemStates[id] = cur === 'saved' ? 'new' : 'saved';
+          persist();
+          syncCardUI();
+          applyFilters();
+        });
+        card.querySelector('.dismiss-btn').addEventListener('click', () => {
+          const cur = getState(id);
+          itemStates[id] = cur === 'dismissed' ? 'new' : 'dismissed';
+          persist();
+          syncCardUI();
+          applyFilters();
+        });
+      });
+
+      statusTabs.forEach(btn => btn.addEventListener('click', () => {
+        statusTabs.forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        activeStatus = btn.dataset.status;
+        applyFilters();
+      }));
+
+      profilePills.forEach(btn => btn.addEventListener('click', () => {
+        profilePills.forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        activeProfile = btn.dataset.profile;
+        applyFilters();
+      }));
+
+      mpPills.forEach(btn => btn.addEventListener('click', () => {
+        mpPills.forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        activeMp = btn.dataset.mp;
+        applyFilters();
+      }));
+
+      searchBox.addEventListener('input', applyFilters);
+      sortSelect.addEventListener('change', applyFilters);
+
+      document.getElementById('resetLocalBtn').addEventListener('click', () => {
+        itemStates = {};
+        persist();
+        syncCardUI();
+        applyFilters();
+      });
+
+      syncCardUI();
+      applyFilters();
+
+      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>
