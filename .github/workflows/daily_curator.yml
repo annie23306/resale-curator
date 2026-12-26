@@ -1,0 +1,81 @@
+name: Daily Resale Curator
+
+on:
+  schedule:
+    # 13:00 UTC ≈ 7:00 AM Central Standard Time (8:00 AM CDT in summer)
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  curate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Resale Listing Curator
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          GMAIL_LABEL: ${{ secrets.GMAIL_LABEL }}
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          EBAY_ENV: "production"
+        run: |
+          mkdir -p data output
+          if [ -n "$GMAIL_USER" ] && [ -n "$GMAIL_APP_PASSWORD" ]; then
+            echo "Running live ingestion from Gmail IMAP..."
+            if [ -n "$EBAY_CLIENT_ID" ] && [ -n "$EBAY_CLIENT_SECRET" ]; then
+              python3 main.py --gmail --ebay-api
+            else
+              python3 main.py --gmail
+            fi
+          else
+            echo "Gmail secrets not configured yet — running safe demo mode so your first run succeeds!"
+            python3 main.py --demo --reset-db
+          fi
+
+      - name: Save deduplication database (curator.db) back to repo
+        run: |
+          if [ -f data/curator.db ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/curator.db
+            if ! git diff --cached --quiet; then
+              git commit -m "Update curator deduplication DB [skip ci]"
+              git push
+            else
+              echo "No database changes to commit."
+            fi
+          fi
+
+      - name: Upload PWA output for GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: output
+
+  deploy:
+    needs: curate
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
