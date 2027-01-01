@@ -7,7 +7,7 @@ Required environment variables:
 Optional:
   GMAIL_IMAP_HOST    Default: imap.gmail.com
   GMAIL_IMAP_PORT    Default: 993
-  GMAIL_LABEL        Default: INBOX (recommended: a dedicated filter label like "ResaleAlerts")
+  GMAIL_LABEL        Default: INBOX (if unset or empty string "", safely falls back to INBOX)
   GMAIL_MAX_MESSAGES Default: 50
 """
 
@@ -26,10 +26,13 @@ class GmailImapConnector:
     def __init__(self) -> None:
         self.user = os.getenv("GMAIL_USER", "").strip()
         self.app_password = os.getenv("GMAIL_APP_PASSWORD", "").strip()
-        self.host = os.getenv("GMAIL_IMAP_HOST", "imap.gmail.com").strip()
-        self.port = int(os.getenv("GMAIL_IMAP_PORT", "993"))
-        self.label = os.getenv("GMAIL_LABEL", "INBOX").strip()
-        self.max_messages = int(os.getenv("GMAIL_MAX_MESSAGES", "50"))
+        self.host = os.getenv("GMAIL_IMAP_HOST", "").strip() or "imap.gmail.com"
+        port_raw = os.getenv("GMAIL_IMAP_PORT", "").strip()
+        self.port = int(port_raw) if port_raw else 993
+        # Crucial fix: empty string "" from an unset GitHub Secret must default to "INBOX"
+        self.label = os.getenv("GMAIL_LABEL", "").strip() or "INBOX"
+        max_raw = os.getenv("GMAIL_MAX_MESSAGES", "").strip()
+        self.max_messages = int(max_raw) if max_raw else 50
 
     @property
     def is_configured(self) -> bool:
