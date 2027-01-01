@@ -27,6 +27,7 @@ MARKETPLACE_LABELS = {
     "mercari": "Mercari",
     "depop": "Depop",
     "vinted": "Vinted",
+    "gem": "Gem",
     "unknown": "Marketplace",
 }
 
@@ -254,7 +255,7 @@ def render_html_digest(
         for mtag in item.measurement_tags or []:
             if mtag.lower().startswith("fit verified"):
                 fit_badges.append(f'<span class="fit-pill fit-ok">✓ {escape(mtag)}</span>')
-            elif mtag.lower().startswith("check"):
+            elif mtag.lower().startswith(("check", "verify")):
                 fit_badges.append(f'<span class="fit-pill fit-check">{escape(mtag)}</span>')
             else:
                 fit_badges.append(f'<span class="fit-pill fit-note">{escape(mtag)}</span>')
@@ -593,6 +594,7 @@ def render_html_digest(
     .mp-mercari {{ background: #5a4fcf; }}
     .mp-depop {{ background: #c5221f; }}
     .mp-vinted {{ background: #09727b; }}
+    .mp-gem {{ background: #334155; }}
     .profile-tag {{
       font-size: 11px;
       font-weight: 600;

@@ -6,8 +6,9 @@ settings:
   digest_output_path: "output/digest.html"
   default_shipping_estimate: 0.0   # Used only for budget comparison when an alert omits shipping (flagged in UI)
   treat_missing_shipping_as_pass: true
+  allow_missing_size: true         # Keep pre-filtered saved-search alerts (tagged "Verify size") instead of dropping them
   min_score_to_show: 35
-  enable_thumbnail_color_check: false  # Set true if Pillow is installed and you want live thumbnail checks
+  enable_thumbnail_color_check: false
 
 # User Body Measurements (inches)
 measurements:
@@ -40,6 +41,7 @@ color_palette:
     - "blue gray"
     - "cerulean"
     - "soft teal"
+    - "teal"
     - "light blue"
     - "silver blue"
   neutrals:
@@ -52,6 +54,8 @@ color_palette:
     - "silver"
     - "light gray"
     - "light grey"
+    - "gray"
+    - "grey"
     - "dove gray"
     - "dove grey"
     - "heather gray"
@@ -98,14 +102,108 @@ color_palette:
 # Default weights (normalized automatically)
 default_weights:
   price_headroom: 25
-  brand_match: 15
-  material_feature_keywords: 25
+  brand_match: 20
+  material_feature_keywords: 20
   color_match: 20
   condition: 15
 
 profiles:
-  - name: "Winter Coats"
+  - name: "Favorite Brands (Saved Searches)"
     enabled: true
+    category: "tops"
+    description: "Curated alerts across your saved designer & classic brands (sizes XL–2X / 16W–20W / L/XL / One Size) in Light Summer colors."
+    marketplaces:
+      - ebay
+      - poshmark
+      - mercari
+      - depop
+      - vinted
+      - gem
+    sizes:
+      - "XL"
+      - "1X"
+      - "2X"
+      - "2XL"
+      - "16W"
+      - "18W"
+      - "20W"
+      - "20"
+      - "L/XL"
+      - "One Size"
+    excluded_sizes:
+      - "XS"
+      - "S"
+      - "Small"
+      - "M"
+      - "Medium"
+      - "3X"
+      - "3XL"
+      - "4X"
+      - "4XL"
+    max_total_price: 150.0
+    preferred_colors:
+      - "powder blue"
+      - "sky blue"
+      - "ice blue"
+      - "dusty blue"
+      - "teal"
+      - "silver gray"
+      - "gray"
+      - "dove gray"
+      - "heather gray"
+      - "soft white"
+    preferred_brands:
+      - "Eileen Fisher"
+      - "Ming Wang"
+      - "Eskandar"
+      - "Jil Sander"
+      - "Brunello Cucinelli"
+      - "Marina Rinaldi"
+      - "Jenni Kayne"
+      - "Lafayette 148"
+      - "St. John"
+      - "Vince"
+      - "Vince Camuto"
+      - "Proenza Schouler"
+    boosted_terms:
+      - "merino"
+      - "cashmere"
+      - "wool"
+      - "linen"
+      - "silk"
+      - "knit"
+      - "cardigan"
+      - "turtleneck"
+      - "pullover"
+      - "sweater"
+      - "tunic"
+      - "coat"
+      - "jacket"
+    penalized_terms:
+      - "faded"
+      - "pilling"
+      - "acrylic"
+      - "missing belt"
+    excluded_terms:
+      - "damaged"
+      - "stain"
+      - "stained"
+      - "bundle only"
+      - "broken zipper"
+      - "moth hole"
+      - "hole"
+      - "ripped"
+      - "unwearable"
+    weights:
+      price_headroom: 25
+      brand_match: 25
+      material_feature_keywords: 20
+      color_match: 20
+      condition: 10
+    ebay_query: "(eileen fisher,ming wang,eskandar,lafayette 148,marina rinaldi) (XL,1X,2X,18W,20W)"
+
+  - name: "Winter Coats"
+    enabled: false  # Paused — bought L.L.Bean coat! Set back to true anytime.
     category: "outerwear"
     description: "Warm plus-size winter outerwear with layering ease (flat p2p ~25.5–27.5\") in Light Summer blues & cool neutrals under $100 shipped."
     marketplaces:
@@ -114,12 +212,19 @@ profiles:
       - mercari
       - depop
       - vinted
+      - gem
     sizes:
+      - "16W"
       - "18W"
       - "20W"
       - "1X"
       - "2X"
+      - "2XL"
+      - "XL"
     excluded_sizes:
+      - "XS"
+      - "S"
+      - "Small"
       - "3X"
       - "3XL"
       - "22W"
@@ -148,6 +253,8 @@ profiles:
       - "Lane Bryant"
       - "Torrid"
       - "Universal Standard"
+      - "Eileen Fisher"
+      - "Marina Rinaldi"
     boosted_terms:
       - "down"
       - "feather"
@@ -197,12 +304,21 @@ profiles:
       - mercari
       - depop
       - vinted
+      - gem
     sizes:
+      - "16W"
       - "18W"
       - "20W"
       - "1X"
       - "2X"
+      - "2XL"
+      - "XL"
+      - "L/XL"
+      - "One Size"
     excluded_sizes:
+      - "XS"
+      - "S"
+      - "Small"
       - "3X"
       - "3XL"
     max_total_price: 65.0
@@ -226,6 +342,9 @@ profiles:
       - "Everlane"
       - "Naadam"
       - "Garnet Hill"
+      - "Jenni Kayne"
+      - "Vince"
+      - "Eskandar"
     boosted_terms:
       - "cashmere"
       - "merino"
@@ -265,7 +384,9 @@ profiles:
       - mercari
       - depop
       - vinted
+      - gem
     sizes:
+      - "16W"
       - "18W"
       - "20W"
       - "18"
@@ -273,6 +394,9 @@ profiles:
       - "1X"
       - "2X"
     excluded_sizes:
+      - "XS"
+      - "S"
+      - "Small"
       - "3X"
       - "3XL"
       - "22W"
@@ -298,6 +422,7 @@ profiles:
       - "Eileen Fisher"
       - "Everlane"
       - "Madewell"
+      - "Lafayette 148"
     boosted_terms:
       - "high rise"
       - "high waist"

@@ -29,7 +29,7 @@ class ProfileConfig:
     category: str = "tops"  # "outerwear" | "tops" | "bottoms"
     description: str = ""
     marketplaces: list[str] = field(
-        default_factory=lambda: ["ebay", "poshmark", "mercari", "depop", "vinted"]
+        default_factory=lambda: ["ebay", "poshmark", "mercari", "depop", "vinted", "gem"]
     )
     sizes: list[str] = field(default_factory=list)
     excluded_sizes: list[str] = field(default_factory=list)
@@ -42,8 +42,8 @@ class ProfileConfig:
     weights: dict[str, float] = field(
         default_factory=lambda: {
             "price_headroom": 25.0,
-            "brand_match": 15.0,
-            "material_feature_keywords": 25.0,
+            "brand_match": 20.0,
+            "material_feature_keywords": 20.0,
             "color_match": 20.0,
             "condition": 15.0,
         }
@@ -57,6 +57,7 @@ class AppSettings:
     digest_output_path: str = "output/digest.html"
     default_shipping_estimate: float = 0.0
     treat_missing_shipping_as_pass: bool = True
+    allow_missing_size: bool = True
     min_score_to_show: float = 35.0
     enable_thumbnail_color_check: bool = False
 
@@ -214,6 +215,7 @@ def load_config(path: str | Path) -> CuratorConfig:
         digest_output_path=str(s_raw.get("digest_output_path", "output/digest.html")),
         default_shipping_estimate=float(s_raw.get("default_shipping_estimate", 0.0)),
         treat_missing_shipping_as_pass=bool(s_raw.get("treat_missing_shipping_as_pass", True)),
+        allow_missing_size=bool(s_raw.get("allow_missing_size", True)),
         min_score_to_show=float(s_raw.get("min_score_to_show", 35.0)),
         enable_thumbnail_color_check=bool(s_raw.get("enable_thumbnail_color_check", False)),
     )
@@ -243,8 +245,8 @@ def load_config(path: str | Path) -> CuratorConfig:
         k: float(v)
         for k, v in (data.get("default_weights") or {
             "price_headroom": 25.0,
-            "brand_match": 15.0,
-            "material_feature_keywords": 25.0,
+            "brand_match": 20.0,
+            "material_feature_keywords": 20.0,
             "color_match": 20.0,
             "condition": 15.0,
         }).items()
@@ -262,7 +264,7 @@ def load_config(path: str | Path) -> CuratorConfig:
                 category=str(p_raw.get("category", "tops")).lower(),
                 description=str(p_raw.get("description", "")),
                 marketplaces=[str(m).lower() for m in (p_raw.get("marketplaces") or [])]
-                or ["ebay", "poshmark", "mercari", "depop", "vinted"],
+                or ["ebay", "poshmark", "mercari", "depop", "vinted", "gem"],
                 sizes=[str(s) for s in (p_raw.get("sizes") or [])],
                 excluded_sizes=[str(s) for s in (p_raw.get("excluded_sizes") or [])],
                 max_total_price=float(p_raw.get("max_total_price", 100.0)),

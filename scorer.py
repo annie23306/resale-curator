@@ -18,7 +18,6 @@ CONDITION_SCORES: list[tuple[tuple[str, ...], float, str]] = [
     (("fair", "worn", "visible wear"), 0.30, "Fair condition"),
 ]
 
-# Regex patterns capturing both "label value" and "value label" resale conventions
 _MEAS_PATTERNS: dict[str, list[re.Pattern[str]]] = {
     "p2p": [
         re.compile(r"\b(?:p2p|pit[\s\-]*to[\s\-]*pit|armpit[\s\-]*to[\s\-]*armpit|chest\s+flat)\s*[:=\-]?\s*(\d{2}(?:\.\d{1,2})?)\s*(?:\"|in\b|inches\b)?", re.IGNORECASE),
@@ -53,13 +52,16 @@ _MEAS_PATTERNS: dict[str, list[re.Pattern[str]]] = {
     ],
 }
 
+# Safe size token aliases so single letters like "S" in "St. John" never falsely match!
+_SINGLE_LETTER_WORDS = {"S": "SMALL", "M": "MEDIUM", "L": "LARGE"}
+
 
 @dataclass
 class MeasurementResult:
     extracted: dict[str, float] = field(default_factory=dict)
     rejected: bool = False
     rejection_reason: str = ""
-    score_bonus: float = 0.0   # -10 .. +10 adjustment
+    score_bonus: float = 0.0
     tags: list[str] = field(default_factory=list)
     reasons: list[str] = field(default_factory=list)
 
@@ -110,21 +112,19 @@ def evaluate_measurements(
     cautions: list[str] = []
     bonus = 0.0
 
-    # Derive flat targets from user's body measurements
     full_bust = user_m.full_bust
     if cat == "outerwear":
-        p2p_lo, p2p_hi = full_bust / 2.0 + 1.5, full_bust / 2.0 + 3.5   # 25.5–27.5"
-        p2p_min_reject = full_bust / 2.0 + 0.5                          # < 24.5" too tight for coat
+        p2p_lo, p2p_hi = full_bust / 2.0 + 1.5, full_bust / 2.0 + 3.5
+        p2p_min_reject = full_bust / 2.0 + 0.5
     else:
-        p2p_lo, p2p_hi = full_bust / 2.0, full_bust / 2.0 + 1.5         # 24.0–25.5"
-        p2p_min_reject = full_bust / 2.0 - 0.5                          # < 23.5" too small
+        p2p_lo, p2p_hi = full_bust / 2.0, full_bust / 2.0 + 1.5
+        p2p_min_reject = full_bust / 2.0 - 0.5
 
-    flat_waist_lo, flat_waist_hi = user_m.waist_min / 2.0, user_m.waist_max / 2.0 + 1.0  # 20–21.5"
-    flat_hip_lo, flat_hip_hi = user_m.hips / 2.0, user_m.hips / 2.0 + 1.5                # 24–25.5"
-    inseam_lo, inseam_hi = user_m.inseam - 1.0, user_m.inseam + 1.0                      # 27–29"
-    min_hem_flat = user_m.ankle / 2.0                                                     # 6.0"
+    flat_waist_lo, flat_waist_hi = user_m.waist_min / 2.0, user_m.waist_max / 2.0 + 1.0
+    flat_hip_lo, flat_hip_hi = user_m.hips / 2.0, user_m.hips / 2.0 + 1.5
+    inseam_lo, inseam_hi = user_m.inseam - 1.0, user_m.inseam + 1.0
+    min_hem_flat = user_m.ankle / 2.0
 
-    # Pit-to-pit check (tops & outerwear)
     if "p2p" in ext and cat in ("tops", "outerwear", "dresses"):
         val = ext["p2p"]
         if val < p2p_min_reject:
@@ -143,10 +143,8 @@ def evaluate_measurements(
             verified.append(f"p2p {_fmt_in(val)}")
             bonus += 2.5
 
-    # Full bust check
     if "bust" in ext and cat in ("tops", "outerwear", "dresses"):
         val = ext["bust"]
-        # If someone writes "bust 25", treat as flat
         if val <= 32.0:
             if val < p2p_min_reject:
                 return MeasurementResult(
@@ -168,10 +166,9 @@ def evaluate_measurements(
                 verified.append(f"bust {_fmt_in(val)}")
                 bonus += 4.5
 
-    # Waist check (distinguish flat vs full)
     if "waist" in ext:
         val = ext["waist"]
-        if val <= 28.0:  # flat waist
+        if val <= 28.0:
             if val < flat_waist_lo - 1.0:
                 return MeasurementResult(
                     extracted=ext,
@@ -184,7 +181,7 @@ def evaluate_measurements(
             else:
                 verified.append(f"waist flat {_fmt_in(val)}")
                 bonus += 1.5
-        else:  # full waist
+        else:
             if val < user_m.waist_min - 2.0:
                 return MeasurementResult(
                     extracted=ext,
@@ -195,10 +192,9 @@ def evaluate_measurements(
                 verified.append(f"waist {_fmt_in(val)}")
                 bonus += 3.5
 
-    # Hip check
     if "hips" in ext:
         val = ext["hips"]
-        if val <= 32.0:  # flat hip
+        if val <= 32.0:
             if val < flat_hip_lo - 1.0:
                 return MeasurementResult(
                     extracted=ext,
@@ -219,7 +215,6 @@ def evaluate_measurements(
                 verified.append(f"hips {_fmt_in(val)}")
                 bonus += 3.0
 
-    # Inseam check (bottoms)
     if "inseam" in ext and cat == "bottoms":
         val = ext["inseam"]
         if val < inseam_lo - 2.0 or val > inseam_hi + 2.5:
@@ -235,7 +230,6 @@ def evaluate_measurements(
             cautions.append(f"inseam {_fmt_in(val)}")
             bonus -= 1.5
 
-    # Rise check (bottoms)
     if "rise" in ext and cat == "bottoms":
         val = ext["rise"]
         if val < user_m.rise_min - 2.0:
@@ -250,7 +244,6 @@ def evaluate_measurements(
         else:
             cautions.append(f"rise {_fmt_in(val)}")
 
-    # Leg / hem opening check (bottoms)
     if "leg_opening" in ext and cat == "bottoms":
         val = ext["leg_opening"]
         if val < min_hem_flat - 0.5:
@@ -263,7 +256,6 @@ def evaluate_measurements(
             verified.append(f"hem {_fmt_in(val)}")
             bonus += 2.0
 
-    # Length note (informational)
     if "length" in ext and not verified and not cautions:
         cautions.append(f"length {_fmt_in(ext['length'])}")
 
@@ -288,7 +280,6 @@ def evaluate_measurements(
 
 
 def _contains_term(text: str, term: str) -> bool:
-    """Case-insensitive word-boundary match so 'stain' never matches 'stainless'."""
     t = term.strip()
     if not t:
         return False
@@ -297,45 +288,92 @@ def _contains_term(text: str, term: str) -> bool:
     return re.search(pattern, text, re.IGNORECASE) is not None
 
 
-def _normalize_size_tokens(text: str) -> set[str]:
-    """Extract normalized apparel size tokens like 18W, 20W, 1X, 2X, 3X from text."""
+def _normalize_size_token(raw: str) -> str:
+    return re.sub(r"\s+", "", raw).upper()
+
+
+def _extract_size_tokens(text: str, strict_field: bool = False) -> set[str]:
+    """Extract apparel size tokens safely.
+
+    In free-text titles (`strict_field=False`), single-letter sizes (S/M/L) only match
+    when explicitly prefixed by "Size" (e.g. "Size S", "Size M") so brands like "St. John"
+    or words like "Women's" never trigger false exclusions.
+    """
     tokens: set[str] = set()
+
+    # Always capture unambiguous multi-char tokens (18W, 20W, 1X, 2X, 2XL, 3X, 4X, XS, XL, L/XL, One Size, Small, Medium, Large)
     for m in re.finditer(
-        r"(?<![A-Za-z0-9])(\d{1,2}\s*[WwXx]|[1-5]\s*[Xx][Ll]?|XXL|XL|XS|S|M|L)(?![A-Za-z0-9])",
+        r"(?<![A-Za-z0-9])(\d{1,2}\s*[WwXx]|[1-5]\s*[Xx][Ll]?|L/XL|XXL|XL|XS|ONE\s+SIZE|X-SMALL|SMALL|MEDIUM|LARGE)(?![A-Za-z0-9])",
         text,
+        re.IGNORECASE,
     ):
-        cleaned = re.sub(r"\s+", "", m.group(1)).upper()
-        tokens.add(cleaned)
+        tok = _normalize_size_token(m.group(1))
+        if tok == "X-SMALL":
+            tok = "XS"
+        tokens.add(tok)
+
+    # Explicit "Size <token>" pattern allows single letters S/M/L safely
+    for m in re.finditer(
+        r"\b(?:size|sz)\s*[:=\-]?\s*(XS|S|M|L|XL|XXL|\d{1,2}\s*[WwXx]|[1-5]\s*[Xx][Ll]?)(?![A-Za-z0-9])",
+        text,
+        re.IGNORECASE,
+    ):
+        tok = _normalize_size_token(m.group(1))
+        tokens.add(tok)
+
+    if strict_field:
+        cleaned = _normalize_size_token(text)
+        if cleaned in ("S", "M", "L", "XS", "XL", "XXL", "1X", "2X", "3X", "4X", "16", "18", "20"):
+            tokens.add(cleaned)
+        # Also allow bare "20" / "18" only inside strict size field
+        for m in re.finditer(r"(?<![A-Za-z0-9])(16|18|20|22|24)(?![A-Za-z0-9])", text):
+            tokens.add(m.group(1))
+
     return tokens
 
 
-def _match_size(listing: RawListing, profile: ProfileConfig) -> tuple[bool, str]:
+def _match_size(
+    listing: RawListing,
+    profile: ProfileConfig,
+    allow_missing_size: bool = True,
+) -> tuple[bool, str, bool]:
+    """Returns (ok, matched_size_or_reason, size_missing)."""
     size_field = listing.size.strip()
-    title_and_size = f"{size_field} {listing.title}"
-
-    extracted_field = _normalize_size_tokens(size_field)
-    extracted_title = _normalize_size_tokens(listing.title)
+    extracted_field = _extract_size_tokens(size_field, strict_field=True)
+    extracted_title = _extract_size_tokens(listing.title, strict_field=False)
     combined = extracted_field | extracted_title
 
-    excluded_norm = {re.sub(r"\s+", "", s).upper() for s in profile.excluded_sizes}
-    allowed_norm = {re.sub(r"\s+", "", s).upper() for s in profile.sizes}
+    # Map aliases so "S" in excluded_sizes also catches "SMALL"
+    excluded_norm = set()
+    for s in profile.excluded_sizes:
+        tok = _normalize_size_token(s)
+        excluded_norm.add(tok)
+        if tok in _SINGLE_LETTER_WORDS:
+            excluded_norm.add(_SINGLE_LETTER_WORDS[tok])
+
+    allowed_norm = {_normalize_size_token(s) for s in profile.sizes}
 
     hit_excluded = sorted(combined & excluded_norm)
     if hit_excluded:
-        return False, f"excluded size ({', '.join(hit_excluded)})"
+        return False, f"excluded size ({', '.join(hit_excluded)})", False
 
     if not allowed_norm:
-        return True, ""
+        return True, "", False
 
     hit_allowed = sorted((extracted_field & allowed_norm) or (extracted_title & allowed_norm))
     if hit_allowed:
-        return True, hit_allowed[0]
+        return True, hit_allowed[0], False
 
-    for s in profile.sizes:
-        if _contains_term(title_and_size, s):
-            return True, s
+    # Pre-filtered saved-search emails (like eBay) often omit size on each truncated line
+    if not size_field and not extracted_title:
+        if allow_missing_size:
+            return True, "", True
+        return False, "size 'unknown' not in allowed sizes", True
 
-    return False, f"size '{size_field or 'unknown'}' not in allowed sizes"
+    if allow_missing_size:
+        return True, "", True
+
+    return False, f"size '{size_field or 'unknown'}' not in allowed sizes", False
 
 
 def _score_condition(condition_text: str) -> tuple[float, str]:
@@ -364,13 +402,15 @@ def evaluate_listing(
         if _contains_term(full_text, bad_term):
             return FilterOutcome(None, f"excluded term '{bad_term}'")
 
-    # Size filters
-    size_ok, size_info = _match_size(listing, profile)
+    # Size filters (keeps pre-filtered alerts without explicit size when allow_missing_size=True)
+    size_ok, size_info, size_missing = _match_size(
+        listing, profile, allow_missing_size=settings.allow_missing_size
+    )
     if not size_ok:
         return FilterOutcome(None, size_info)
     matched_size = size_info
 
-    # Light Summer color evaluation (rejects yellows/mustards/golds; flags warm cream softly)
+    # Light Summer color evaluation
     color_text = " ".join([listing.color, listing.title, listing.description])
     color_eval = evaluate_color_text(
         color_text=color_text,
@@ -385,6 +425,11 @@ def evaluate_listing(
     meas_result = evaluate_measurements(full_text, profile.category, user_m)
     if meas_result.rejected:
         return FilterOutcome(None, meas_result.rejection_reason)
+
+    # Attach "Verify size" tag when listing came from a pre-filtered alert with no size printed
+    meas_tags = list(meas_result.tags)
+    if size_missing and "Verify size" not in meas_tags:
+        meas_tags.insert(0, "Verify size")
 
     # Shipping + max total price
     shipping_unknown = listing.shipping is None
@@ -404,18 +449,20 @@ def evaluate_listing(
     # --- Weighted 0-100 Taste Scoring ---
     weights = profile.weights
     w_price = max(0.0, float(weights.get("price_headroom", 25.0)))
-    w_brand = max(0.0, float(weights.get("brand_match", 15.0)))
-    w_kw = max(0.0, float(weights.get("material_feature_keywords", 25.0)))
+    w_brand = max(0.0, float(weights.get("brand_match", 20.0)))
+    w_kw = max(0.0, float(weights.get("material_feature_keywords", 20.0)))
     w_color = max(0.0, float(weights.get("color_match", 20.0)))
     w_cond = max(0.0, float(weights.get("condition", 15.0)))
     total_w = w_price + w_brand + w_kw + w_color + w_cond
     if total_w <= 0:
         total_w = 100.0
-        w_price, w_brand, w_kw, w_color, w_cond = 25.0, 15.0, 25.0, 20.0, 15.0
+        w_price, w_brand, w_kw, w_color, w_cond = 25.0, 20.0, 20.0, 20.0, 15.0
 
     reasons: list[str] = []
     if matched_size:
         reasons.append(f"Size {matched_size}")
+    elif size_missing:
+        reasons.append("Verify size on listing")
     reasons.extend(meas_result.reasons)
 
     # 1. Price headroom
@@ -450,7 +497,7 @@ def evaluate_listing(
     if pen_hits:
         reasons.append(f"Note: mentions {', '.join(pen_hits[:2])}")
 
-    # 4. Light Summer color match (+ optional thumbnail soft adjustment)
+    # 4. Light Summer color match
     color_norm = color_eval.score_norm
     color_badge = color_eval.badge
     color_tone = color_eval.badge_tone
@@ -505,7 +552,7 @@ def evaluate_listing(
         score=final_score,
         match_reasons=reasons,
         score_breakdown=breakdown,
-        measurement_tags=meas_result.tags,
+        measurement_tags=meas_tags,
         color_badge=color_badge,
         color_badge_tone=color_tone,
         status="new",
