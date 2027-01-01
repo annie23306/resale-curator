@@ -2,8 +2,8 @@ name: Daily Resale Curator
 
 on:
   schedule:
-    # 13:00 UTC ≈ 7:00 AM Central Standard Time (8:00 AM CDT in summer)
-    - cron: "0 13 * * *"
+    # 15:00 UTC = 9:00 AM CST / 10:00 AM CDT (after ~8:02 AM eBay & ~8:20 AM Gem alerts arrive)
+    - cron: "0 15 * * *"
   workflow_dispatch:
 
 permissions:
@@ -38,11 +38,11 @@ jobs:
         run: |
           mkdir -p data output
           if [ -n "$GMAIL_USER" ] && [ -n "$GMAIL_APP_PASSWORD" ]; then
-            echo "Running live ingestion from Gmail IMAP..."
+            echo "Running live ingestion from Gmail IMAP (label: ${GMAIL_LABEL:-INBOX})..."
             if [ -n "$EBAY_CLIENT_ID" ] && [ -n "$EBAY_CLIENT_SECRET" ]; then
-              python3 main.py --gmail --ebay-api
+              python3 main.py --gmail --gmail-all --ebay-api
             else
-              python3 main.py --gmail
+              python3 main.py --gmail --gmail-all
             fi
           else
             echo "Gmail secrets not configured yet — running safe demo mode so your first run succeeds!"
