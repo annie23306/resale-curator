@@ -3,10 +3,11 @@
 Handles:
   - Real eBay saved-search digests (from ebay@ebay.com, HTML & plain-text/Markdown)
   - Vinted price-drop emails (<Title>, Size <size> is now $<price>)
+  - Vinted new-offer emails (New offer for <Title>)
   - Gem saved-search digests (from alerts@gem.app, https://gem.app/search?...)
   - Structured HTML card & plain-text alerts for Poshmark, Mercari, Depop, Vinted
 
-Uses only Python stdlib (`email`, `mailbox`, `html.parser`, `re`).
+Uses only Python stdlib (`email`, `mailbox`, `html.parser`, `re`, `urllib.parse`).
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from email.message import Message
 from email.parser import BytesParser
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import unquote
 import html as html_lib
 import mailbox
 import re
@@ -45,14 +47,22 @@ COLOR_RE = re.compile(r"(?:\bcolor[:\s]+)([^|\n•;]+)", re.IGNORECASE)
 CONDITION_RE = re.compile(r"(?:\bcondition[:\s]+)([^|\n•;]+)", re.IGNORECASE)
 PROFILE_TAG_RE = re.compile(r"\[(?:profile|search):\s*([^\]]+)\]", re.IGNORECASE)
 
-# Vinted price-drop subject pattern: "<Title>, Size <size> is now $<price>"
+# Vinted subject patterns
 VINTED_PRICE_DROP_RE = re.compile(
     r"^(?P<title>.+?),\s*Size\s+(?P<size>[^,]+?)\s+is\s+now\s+\$(?P<price>[0-9]+(?:\.[0-9]{1,2})?)",
+    re.IGNORECASE,
+)
+VINTED_NEW_OFFER_RE = re.compile(
+    r"^New\s+offer\s+for\s+(?P<title>.+?)\s*$",
     re.IGNORECASE,
 )
 
 EBAY_ITEM_URL_RE = re.compile(
     r"https?://(?:www\.)?ebay\.com/itm/(?:[^/\s\"'<>?)]+/)?(\d{9,15})(?:[^\s\"'<>)]*)?",
+    re.IGNORECASE,
+)
+EBAY_ENCODED_ITM_RE = re.compile(
+    r"ebay\.com(?:%2F|/)itm(?:%2F|/)(?:[^/\s\"'<>?)]+(?:%2F|/))?(\d{9,15})",
     re.IGNORECASE,
 )
 LISTING_URL_PATTERNS = re.compile(
@@ -217,7 +227,11 @@ def _parse_vinted_price_drop(
         re.IGNORECASE,
     )
     fallback_q = re.sub(r"\s+", "+", title)
-    url = url_m.group(0).rstrip(".,);") if url_m else f"https://www.vinted.com/catalog?search_text={fallback_q}"
+    url = (
+        url_m.group(0).rstrip(".,);")
+        if url_m
+        else f"https://www.vinted.com/catalog?search_text={fallback_q}"
+    )
     shipping = _extract_shipping(combined)
     return [
         RawListing(
@@ -228,6 +242,58 @@ def _parse_vinted_price_drop(
             shipping=shipping,
             size=size,
             description=subject,
+            profile_hint=profile_hint,
+            source=source,
+        )
+    ]
+
+
+def _parse_vinted_new_offer(
+    subject: str,
+    plain_body: str,
+    html_body: str,
+    profile_hint: str,
+    source: str,
+) -> list[RawListing]:
+    """Parse Vinted 'New offer for <Title>' emails where the offer price is in the body."""
+    m = VINTED_NEW_OFFER_RE.search(subject.strip())
+    if not m:
+        return []
+    title = m.group("title").strip()
+    body_text = plain_body if plain_body.strip() else _clean_html_text(html_body)
+
+    price = None
+    for pm in PRICE_RE.finditer(body_text):
+        prefix = body_text[max(0, pm.start() - 18) : pm.start()].lower()
+        if "ship" in prefix or prefix.rstrip().endswith("+"):
+            continue
+        price = _parse_money(pm.group(1))
+        if price and price > 0:
+            break
+    if not price or price <= 0:
+        return []
+
+    combined = f"{plain_body}\n{html_body}"
+    url_m = re.search(
+        r"https?://(?:www\.)?vinted\.(?:com|co\.uk)/items/[^\s\"'<>)]+",
+        combined,
+        re.IGNORECASE,
+    )
+    fallback_q = re.sub(r"\s+", "+", title)
+    url = (
+        url_m.group(0).rstrip(".,);")
+        if url_m
+        else f"https://www.vinted.com/catalog?search_text={fallback_q}"
+    )
+    return [
+        RawListing(
+            marketplace="vinted",
+            title=title,
+            url=url,
+            price=price,
+            shipping=_extract_shipping(body_text),
+            size=_extract_field(SIZE_RE, body_text),
+            description=f"{subject} | {body_text[:280]}",
             profile_hint=profile_hint,
             source=source,
         )
@@ -257,21 +323,21 @@ def _parse_real_ebay_digest(
                     cur_title = cand
                 continue
 
-            url_m = EBAY_ITEM_URL_RE.search(line)
+            url_m = EBAY_ITEM_URL_RE.search(line) or EBAY_ENCODED_ITM_RE.search(line)
             if not url_m:
                 continue
             item_id = url_m.group(1)
             if item_id in seen_ids:
                 continue
 
-            # Look in nearby lines for title (if not set) and price
             window_start = max(0, idx - 2)
             window_end = min(len(lines), idx + 5)
             window_text = " | ".join(l.strip() for l in lines[window_start:window_end] if l.strip())
 
             price = None
-            for pm in PRICE_RE.finditer(" ".join(lines[idx:window_end])):
-                prefix = " ".join(lines[idx:window_end])[max(0, pm.start() - 15) : pm.start()].lower()
+            joined_after = " ".join(lines[idx:window_end])
+            for pm in PRICE_RE.finditer(joined_after):
+                prefix = joined_after[max(0, pm.start() - 15) : pm.start()].lower()
                 if "ship" in prefix or prefix.rstrip().endswith("+"):
                     continue
                 price = _parse_money(pm.group(1))
@@ -281,7 +347,6 @@ def _parse_real_ebay_digest(
 
             title = cur_title
             if not title:
-                # Fallback: grab nearest non-URL line before the URL
                 for back in range(idx - 1, max(-1, idx - 3), -1):
                     cand = lines[back].strip(" #-*|")
                     if cand and not cand.startswith("http") and len(cand) >= 6:
@@ -310,23 +375,33 @@ def _parse_real_ebay_digest(
             )
             cur_title = ""
 
-    # B. HTML anchor fallback for real eBay digests when plain text didn't yield items
+    # B. HTML anchor fallback (also handles image-wrapped anchors via img alt & redirect URLs)
     if not listings and html_body:
-        trimmed_html = _trim_sponsored(html_body)
-        # Find <a href="...ebay.com/itm/...">inner</a>
+        trimmed_html = html_lib.unescape(_trim_sponsored(html_body))
         anchor_re = re.compile(
-            r'<a\s+[^>]*href=["\'](https?://(?:www\.)?ebay\.com/itm/(?:[^/"\']+/)?(\d{9,15})[^"\']*)["\'][^>]*>(.*?)</a>',
+            r'<a\s+[^>]*href=["\']([^"\']*(?:ebay\.com(?:/|%2F)itm(?:/|%2F))[^"\']*)["\'][^>]*>(.*?)</a>',
             re.IGNORECASE | re.DOTALL,
         )
         for m in anchor_re.finditer(trimmed_html):
-            item_id = m.group(2)
+            href = unquote(m.group(1))
+            id_m = EBAY_ENCODED_ITM_RE.search(href) or EBAY_ITEM_URL_RE.search(href)
+            if not id_m:
+                continue
+            item_id = id_m.group(1)
             if item_id in seen_ids:
                 continue
-            anchor_text = _clean_html_text(m.group(3))
+
+            inner = m.group(2)
+            anchor_text = _clean_html_text(inner)
+            if len(anchor_text) < 6:
+                alt_m = re.search(r'alt=["\']([^"\']{6,})["\']', inner, re.IGNORECASE)
+                if alt_m:
+                    anchor_text = html_lib.unescape(alt_m.group(1)).strip()
+
             if len(anchor_text) < 6 or anchor_text.lower() in ("view item", "shop now", "buy it now"):
                 continue
-            # Look ahead up to 500 chars of HTML for price + shipping
-            after_html = trimmed_html[m.end() : min(len(trimmed_html), m.end() + 550)]
+
+            after_html = trimmed_html[m.end() : min(len(trimmed_html), m.end() + 700)]
             after_text = _clean_html_text(after_html)
             price = None
             for pm in PRICE_RE.finditer(after_text):
@@ -376,18 +451,19 @@ def _parse_gem_digest(
         if url in seen_urls:
             continue
         seen_urls.add(url)
-        # Extract surrounding snippet for title & optional price
         ws = max(0, m.start() - 160)
         we = min(len(text), m.end() + 140)
         snippet = text[ws:we]
         pm = PRICE_RE.search(snippet)
         price = _parse_money(pm.group(1)) if pm else None
         if price is None or price <= 0:
-            # Skip unpriced summary search links cleanly (no crash)
             continue
-        # Try extracting query parameter `q=` as friendly label
         qm = re.search(r"[?&]q=([^&]+)", url)
-        title = qm.group(1).replace("+", " ").replace("%20", " ").title() if qm else "Gem Saved Search Match"
+        title = (
+            qm.group(1).replace("+", " ").replace("%20", " ").title()
+            if qm
+            else "Gem Saved Search Match"
+        )
         listings.append(
             RawListing(
                 marketplace="gem",
@@ -537,13 +613,16 @@ def parse_email_message(msg: Message, source_label: str = "email") -> list[RawLi
     default_mp = detect_marketplace(sender, subject, combined_for_detect)
     profile_hint = _extract_profile_hint(subject, combined_for_detect)
 
-    # 1. Vinted price-drop emails (key info lives in subject)
-    if default_mp == "vinted" or "is now $" in subject.lower():
+    # 1. Vinted price-drop and "New offer for <Title>" emails
+    if default_mp == "vinted" or "is now $" in subject.lower() or "new offer for " in subject.lower():
         vinted_drops = _parse_vinted_price_drop(subject, plain_body, html_body, profile_hint, source_label)
         if vinted_drops:
             return vinted_drops
+        vinted_offers = _parse_vinted_new_offer(subject, plain_body, html_body, profile_hint, source_label)
+        if vinted_offers:
+            return vinted_offers
 
-    # 2. Structured HTML card parsing (works cleanly for demo/synthetic + card-based alerts)
+    # 2. Structured HTML card parsing
     results: list[RawListing] = []
     if html_body:
         parser = _AnchorCardParser()
@@ -562,8 +641,8 @@ def parse_email_message(msg: Message, source_label: str = "email") -> list[RawLi
     if results:
         return results
 
-    # 3. Real eBay saved-search digest parser (Markdown `### Title` or HTML anchors)
-    if default_mp == "ebay" or "ebay.com/itm/" in (plain_body + html_body).lower():
+    # 3. Real eBay saved-search digest parser (Markdown `### Title`, HTML anchors, redirect URLs)
+    if default_mp == "ebay" or "ebay.com/itm/" in (plain_body + html_body).lower() or "ebay.com%2fitm%2f" in html_body.lower():
         ebay_items = _parse_real_ebay_digest(plain_body, html_body, profile_hint, source_label)
         if ebay_items:
             return ebay_items
@@ -574,7 +653,7 @@ def parse_email_message(msg: Message, source_label: str = "email") -> list[RawLi
         if gem_items:
             return gem_items
 
-    # 5. Plain-text block parser (Poshmark / Vinted / Mercari / Depop)
+    # 5. Plain-text block parser
     if plain_body:
         results = _parse_plain_text_blocks(
             plain_body,
